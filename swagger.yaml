@@ -1,0 +1,184 @@
+openapi: 3.0.3
+info:
+  title: Subscription Service API
+  version: 1.0.0
+  description: API для управления подписками пользователей и подсчёта расходов за период.
+servers:
+  - url: http://localhost:8080
+paths:
+  /subscriptions:
+    post:
+      summary: Создать подписку
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubscriptionInput'
+      responses:
+        '200':
+          description: Успешное создание
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+    get:
+      summary: Получить список подписок
+      parameters:
+        - in: query
+          name: user_id
+          schema:
+            type: string
+            format: uuid
+          description: Фильтр по пользователю
+        - in: query
+          name: service_name
+          schema:
+            type: string
+          description: Фильтр по названию сервиса
+      responses:
+        '200':
+          description: Список подписок
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Subscription'
+
+  /subscriptions/{id}:
+    get:
+      summary: Получить подписку по ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Подписка найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+        '404':
+          description: Не найдена
+    put:
+      summary: Обновить подписку
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubscriptionInput'
+      responses:
+        '204':
+          description: Успешно обновлено
+    delete:
+      summary: Удалить подписку
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Успешно удалено
+
+  /subscriptions/sum:
+    get:
+      summary: Посчитать сумму подписок за период
+      parameters:
+        - in: query
+          name: user_id
+          schema:
+            type: string
+            format: uuid
+          description: Фильтр по пользователю
+        - in: query
+          name: service_name
+          schema:
+            type: string
+          description: Фильтр по сервису
+        - in: query
+          name: start_date
+          schema:
+            type: string
+            example: '07-2025'
+          description: Начало периода (MM-YYYY)
+        - in: query
+          name: end_date
+          schema:
+            type: string
+            example: '12-2025'
+          description: Конец периода (MM-YYYY)
+      responses:
+        '200':
+          description: Сумма подписок
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sum:
+                    type: integer
+                    example: 299
+
+components:
+  schemas:
+    Subscription:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        service_name:
+          type: string
+          example: 'Yandex Plus'
+        price:
+          type: integer
+          example: 299
+        user_id:
+          type: string
+          format: uuid
+          example: '60601fee-2bf1-4721-ae6f-7636e79a0cba'
+        start_date:
+          type: string
+          example: '07-2025'
+        end_date:
+          type: string
+          nullable: true
+          example: '12-2025'
+    SubscriptionInput:
+      type: object
+      required:
+        - service_name
+        - price
+        - user_id
+        - start_date
+      properties:
+        service_name:
+          type: string
+          example: 'Yandex Plus'
+        price:
+          type: integer
+          example: 299
+        user_id:
+          type: string
+          format: uuid
+          example: '60601fee-2bf1-4721-ae6f-7636e79a0cba'
+        start_date:
+          type: string
+          example: '07-2025'
+        end_date:
+          type: string
+          nullable: true
+          example: '12-2025'

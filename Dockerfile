@@ -1,21 +1,24 @@
-# Этап сборки
-FROM golang:1.24-alpine AS builder
+FROM golang:1.25-alpine AS builder
+
+RUN apk add --no-cache git
 
 WORKDIR /app
 
 COPY go.mod go.sum ./
 RUN go mod download
 
-COPY . ./
+COPY . .
 
-RUN go build -o sub_service ./cmd
+RUN go build -o sub_service cmd/main.go
 
-# Финальный образ
-FROM alpine:3.17
+FROM alpine:latest
 
-WORKDIR /app
-COPY --from=builder /app/sub_service .
+RUN apk add --no-cache ca-certificates
+
+COPY --from=builder /app/sub_service /sub_service
+
+WORKDIR /
 
 EXPOSE 8080
 
-CMD ["./sub_service"]
+ENTRYPOINT ["/sub_service"]

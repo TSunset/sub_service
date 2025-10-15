@@ -1,49 +1,42 @@
 package main
 
 import (
-	"fmt"
+	"database/sql"
 	"net/http"
 	"os"
 
+	"sub_service/internal/config"
 	"sub_service/internal/handlers"
-	"sub_service/internal/storage"
+	"sub_service/internal/repository"
+	"sub_service/internal/services"
 	"sub_service/pkg/logger"
 
-	"github.com/gorilla/mux"
+	_ "github.com/lib/pq"
 )
 
 func main() {
-	dbHost := os.Getenv("DB_HOST")
-	dbPort := os.Getenv("DB_PORT")
-	dbUser := os.Getenv("DB_USER")
-	dbPassword := os.Getenv("DB_PASSWORD")
-	dbName := os.Getenv("DB_NAME")
+	// Инициализация логгера
+	logger.Init()
 
-	connStr := fmt.Sprintf(
-		"host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
-		dbHost, dbPort, dbUser, dbPassword, dbName,
-	)
+	// Загрузка конфигурации
+	cfg := config.LoadConfig()
 
-	store, err := storage.NewPostgresStorage(connStr)
+	// Подключение к базе данных
+	db, err := sql.Open("postgres", cfg.GetDBConnStr())
 	if err != nil {
-		logger.Errorf("failed to connect to db: %v", err)
+		logger.Log.Error(nil, "failed to connect db", map[string]interface{}{"error": err.Error()})
 		os.Exit(1)
 	}
+	defer db.Close()
 
-	h := &handlers.SubscriptionHandler{Store: store}
-	r := mux.NewRouter()
-	r.HandleFunc("/subscriptions", h.Create).Methods("POST")
-	r.HandleFunc("/subscriptions/sum", h.Sum).Methods("GET")
-	r.HandleFunc("/subscriptions", h.List).Methods("GET")
-	r.HandleFunc("/subscriptions/{id}", h.Get).Methods("GET")
-	r.HandleFunc("/subscriptions/{id}", h.Update).Methods("PUT")
-	r.HandleFunc("/subscriptions/{id}", h.Delete).Methods("DELETE")
+	// Инициализация слоёв приложения
+	repo := repository.NewSubscriptionRepository(db)
+	service := services.NewSubscriptionService(repo)
+	router := handlers.NewRouter(service)
 
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
+	// Запуск HTTP-сервера
+	logger.Log.Info(nil, "service started", map[string]interface{}{"port": cfg.Port})
+	if err := http.ListenAndServe(":"+cfg.Port, router); err != nil {
+		logger.Log.Error(nil, "server stopped unexpectedly", map[string]interface{}{"error": err.Error()})
 	}
-
-	logger.Info("service started on port %s", port)
-	http.ListenAndServe(":"+port, r)
 }

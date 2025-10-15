@@ -2,11 +2,11 @@
 -- +goose StatementBegin
 CREATE TABLE subscriptions (
     id SERIAL PRIMARY KEY,
-    service_name VARCHAR(255) NOT NULL,
+    service_name VARCHAR NOT NULL,
     price INTEGER NOT NULL,
     user_id UUID NOT NULL,
-    start_date VARCHAR(7) NOT NULL,
-    end_date VARCHAR(7)
+    start_date TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    end_date TIMESTAMPTZ
 );
 -- +goose StatementEnd
 
